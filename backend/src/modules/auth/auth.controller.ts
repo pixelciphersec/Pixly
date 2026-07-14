@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { registerSchema, loginSchema } from "./auth.validation.js";
 import prisma from "../../lib/prisma.js";
+import { AuthRequest } from "../../middleware/auth.middleware.js";
 
 export async function register(req: Request, res: Response) {
   const result = registerSchema.safeParse(req.body);
@@ -113,3 +114,32 @@ return res.status(200).json({
   },
 });
 }           // login function ends here
+
+
+export async function me(req: AuthRequest, res: Response) {
+  const user = await prisma.user.findUnique({
+    where: {
+      id: req.user!.id,
+    },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      bio: true,
+      avatar: true,
+      createdAt: true,
+    },
+  });
+
+  if (!user) {
+    return res.status(404).json({
+      success: false,
+      message: "User not found",
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    user,
+  });
+}
