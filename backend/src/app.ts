@@ -3,6 +3,7 @@ import cors from "cors";
 
 import routes from "./routes/index.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import postRoutes from "./modules/posts/posts.routes.js";
 
 const app = express();
 
@@ -11,5 +12,6 @@ app.use(express.json());
 
 app.use("/api", routes);
 app.use("/api/auth", authRoutes);
+app.use("/api/posts", postRoutes);
 
 export default app;
