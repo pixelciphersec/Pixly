@@ -3,7 +3,9 @@ import prisma from "../../lib/prisma.js";
 import { AuthRequest } from "../../middleware/auth.middleware.js";
 import { updateProfileSchema } from "./users.validation.js";
 
-export async function getUserProfile(req: Request, res: Response) {
+export async function getUserProfile(req: AuthRequest, res: Response) {
+  console.log("Profile request:", req.params.username);
+  
   const username = req.params.username as string;
 
   const user = await prisma.user.findUnique({
@@ -11,27 +13,52 @@ export async function getUserProfile(req: Request, res: Response) {
       username,
     },
     select: {
+  id: true,
+  name: true,
+  username: true,
+  email: true,
+  bio: true,
+  avatar: true,
+  createdAt: true,
+  updatedAt: true,
+
+  _count: {
+    select: {
+      posts: true,
+      followers: true,
+      following: true,
+    },
+  },
+      followers: {
+    where: {
+      followerId: req.user!.id,
+    },
+    select: {
       id: true,
-      username: true,
-      email: true,
-      bio: true,
-      avatar: true,
+    },
+  },
+
+  posts: {
+    orderBy: {
+      createdAt: "desc",
+    },
+    select: {
+      id: true,
+      caption: true,
+      imageUrl: true,
       createdAt: true,
       updatedAt: true,
-      posts: {
-        orderBy: {
-          createdAt: "desc",
-        },
+
+      _count: {
         select: {
-          id: true,
-          caption: true,
-          imageUrl: true,
-          createdAt: true,
-          updatedAt: true,
+          likes: true,
+          comments: true,
         },
       },
     },
-  });
+   },
+ },
+});
 
   if (!user) {
     return res.status(404).json({
@@ -41,9 +68,12 @@ export async function getUserProfile(req: Request, res: Response) {
   }
 
   return res.status(200).json({
-    success: true,
-    user,
-  });
+  success: true,
+  user: {
+    ...user,
+    isFollowing: user.followers.length > 0,
+  },
+});
 }
 
 export async function updateProfile(req: AuthRequest, res: Response) {
@@ -63,6 +93,7 @@ export async function updateProfile(req: AuthRequest, res: Response) {
     data: result.data,
     select: {
       id: true,
+      name: true,
       username: true,
       email: true,
       bio: true,
@@ -75,5 +106,47 @@ export async function updateProfile(req: AuthRequest, res: Response) {
     success: true,
     message: "Profile updated successfully",
     user,
+  });
+}
+
+export async function searchUsers(req: AuthRequest, res: Response) {
+  const query = (req.query.q as string)?.trim();
+
+  if (!query) {
+    return res.status(200).json({
+      success: true,
+      users: [],
+    });
+  }
+
+  const users = await prisma.user.findMany({
+    where: {
+      OR: [
+        {
+          username: {
+            contains: query,
+            mode: "insensitive",
+          },
+        },
+        {
+          name: {
+            contains: query,
+            mode: "insensitive",
+          },
+        },
+      ],
+    },
+    select: {
+      id: true,
+      username: true,
+      name: true,
+      avatar: true,
+    },
+    take: 20,
+  });
+
+  return res.json({
+    success: true,
+    users,
   });
 }

@@ -15,7 +15,7 @@ export async function register(req: Request, res: Response) {
     });
   }
 
-  const { username, email, password } = result.data;
+  const { username, email, password, name } = result.data;
 
   const hashedPassword = await bcrypt.hash(password, 12);
 
@@ -37,6 +37,7 @@ export async function register(req: Request, res: Response) {
 
   const user = await prisma.user.create({
   data: {
+    name,
     username,
     email,
     password: hashedPassword,
@@ -48,6 +49,7 @@ return res.status(201).json({
   message: "User created successfully",
   user: {
     id: user.id,
+    name: user.name,
     username: user.username,
     email: user.email,
   },
@@ -109,6 +111,7 @@ return res.status(200).json({
   token,
   user: {
     id: user.id,
+    name: user.name,
     username: user.username,
     email: user.email,
   },
@@ -123,6 +126,7 @@ export async function me(req: AuthRequest, res: Response) {
     },
     select: {
       id: true,
+      name: true,
       username: true,
       email: true,
       bio: true,
